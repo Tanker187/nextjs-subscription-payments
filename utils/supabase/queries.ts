@@ -1,7 +1,8 @@
+import type { Tables } from '@/types_db';
 import type { createClient } from './server';
 import { cache } from 'react';
 
-type SupabaseClient = ReturnType<typeof createClient>;
+type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 export const getUser = cache(async (supabase: SupabaseClient) => {
   const {
@@ -37,5 +38,5 @@ export const getUserDetails = cache(async (supabase: SupabaseClient) => {
     .from('users')
     .select('*')
     .single();
-  return userDetails;
+  return (userDetails ?? null) as Tables<'users'> | null;
 });
