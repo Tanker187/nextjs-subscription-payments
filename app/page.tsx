@@ -6,13 +6,23 @@ import {
   getUser
 } from '@/utils/supabase/queries';
 
+export const dynamic = 'force-dynamic';
+
 export default async function PricingPage() {
-  const supabase = await createClient();
-  const [user, products, subscription] = await Promise.all([
-    getUser(supabase),
-    getProducts(supabase),
-    getSubscription(supabase)
-  ]);
+  let user = null;
+  let products: any[] | null = [];
+  let subscription = null;
+
+  try {
+    const supabase = await createClient();
+    [user, products, subscription] = await Promise.all([
+      getUser(supabase),
+      getProducts(supabase),
+      getSubscription(supabase)
+    ]);
+  } catch (err) {
+    console.error('PricingPage SSR data load fallback:', err);
+  }
 
   return (
     <Pricing

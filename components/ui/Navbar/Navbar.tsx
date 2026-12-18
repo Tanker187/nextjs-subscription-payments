@@ -3,11 +3,16 @@ import s from './Navbar.module.css';
 import Navlinks from './Navlinks';
 
 export default async function Navbar() {
-  const supabase = await createClient();
-
-  const {
-    data: { user }
-  } = await supabase.auth.getUser();
+  let user = null;
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user: authUser }
+    } = await supabase.auth.getUser();
+    user = authUser;
+  } catch (err) {
+    console.error('Navbar SSR auth lookup fallback:', err);
+  }
 
   return (
     <nav className={s.root}>

@@ -9,8 +9,15 @@ import 'styles/main.css';
 const title = 'Next.js Subscription Starter';
 const description = 'Brought to you by Vercel, Stripe, and Supabase.';
 
+let metadataBase: URL;
+try {
+  metadataBase = new URL(getURL());
+} catch {
+  metadataBase = new URL('https://nextjs-subscription-payments.vercel.app');
+}
+
 export const metadata: Metadata = {
-  metadataBase: new URL(getURL()),
+  metadataBase,
   title: title,
   description: description,
   openGraph: {
@@ -26,7 +33,7 @@ export default async function RootLayout({ children }: PropsWithChildren) {
         <Navbar />
         <main
           id="skip"
-          className="min-h-[calc(100dvh-4rem)] md:min-h[calc(100dvh-5rem)]"
+          className="min-h-[calc(100dvh-4rem)] md:min-h-[calc(100dvh-5rem)]"
         >
           {children}
         </main>
