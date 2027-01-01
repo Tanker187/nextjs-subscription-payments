@@ -7,7 +7,8 @@ import {
   upsertPriceRecord,
   manageSubscriptionStatusChange,
   deleteProductRecord,
-  deletePriceRecord
+  deletePriceRecord,
+  recordOneTimeCheckoutPayment
 } from '@/utils/supabase/admin';
 
 const relevantEvents = new Set([
@@ -18,6 +19,7 @@ const relevantEvents = new Set([
   'price.updated',
   'price.deleted',
   'checkout.session.completed',
+  'checkout.session.async_payment_succeeded',
   'customer.subscription.created',
   'customer.subscription.updated',
   'customer.subscription.deleted'
@@ -67,16 +69,25 @@ export async function POST(req: Request) {
           );
           break;
         case 'checkout.session.completed':
+        case 'checkout.session.async_payment_succeeded': {
           const checkoutSession = event.data.object as Stripe.Checkout.Session;
           if (checkoutSession.mode === 'subscription') {
             const subscriptionId = checkoutSession.subscription;
-            await manageSubscriptionStatusChange(
-              subscriptionId as string,
-              checkoutSession.customer as string,
-              true
-            );
+            if (typeof subscriptionId === 'string') {
+              await manageSubscriptionStatusChange(
+                subscriptionId,
+                checkoutSession.customer as string,
+                true
+              );
+            }
+          } else if (
+            checkoutSession.mode === 'payment' &&
+            checkoutSession.payment_status === 'paid'
+          ) {
+            await recordOneTimeCheckoutPayment(event.id, checkoutSession);
           }
           break;
+        }
         default:
           throw new Error('Unhandled relevant event!');
       }
