@@ -54,6 +54,9 @@ export async function checkoutWithStripe(
       customer_update: {
         address: 'auto'
       },
+      metadata: {
+        supabaseUUID: user.id
+      },
       line_items: [
         {
           price: price.id,
