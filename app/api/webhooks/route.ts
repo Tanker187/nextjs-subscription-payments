@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import Stripe from 'stripe';
-import { stripe } from '@/utils/stripe/config';
+import { stripe, assertStripeTestMode } from '@/utils/stripe/config';
 import {
   upsertProductRecord,
   upsertPriceRecord,
@@ -32,6 +32,7 @@ export async function POST(req: Request) {
   let event: Stripe.Event;
 
   try {
+    assertStripeTestMode();
     if (!sig || !webhookSecret)
       return new Response('Webhook secret not found.', { status: 400 });
     event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
