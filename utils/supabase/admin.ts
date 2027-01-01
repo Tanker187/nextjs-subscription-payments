@@ -31,7 +31,7 @@ const recordOneTimeCheckoutPayment = async (
   const amount = session.amount_total;
   const currency = session.currency?.toUpperCase();
 
-  if (!customerId || !userId || amount === null || amount === 0 || amount === null || amount < 0 || !currency) {
+  if (!customerId || !userId || amount === null || amount <= 0 || !currency) {
     throw new Error('Paid checkout session is missing required payment metadata.');
   }
 
