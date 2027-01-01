@@ -6,8 +6,8 @@ import { PropsWithChildren, Suspense } from 'react';
 import { getURL } from '@/utils/helpers';
 import 'styles/main.css';
 
-const title = 'Next.js Subscription Starter';
-const description = 'Brought to you by Vercel, Stripe, and Supabase.';
+const title = 'Nodoubtz';
+const description = 'Nodoubtz plans, account management, and secure subscription billing.';
 
 let metadataBase: URL;
 try {
@@ -18,11 +18,11 @@ try {
 
 export const metadata: Metadata = {
   metadataBase,
-  title: title,
-  description: description,
+  title,
+  description,
   openGraph: {
-    title: title,
-    description: description
+    title,
+    description
   }
 };
 
