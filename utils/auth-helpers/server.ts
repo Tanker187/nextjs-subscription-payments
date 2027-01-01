@@ -170,6 +170,7 @@ export async function signUp(formData: FormData) {
   const signupPath = submittedPath === '/signup' ? '/signup' : '/signin/signup';
   const email = String(formData.get('email')).trim();
   const password = String(formData.get('password')).trim();
+  let redirectPath: string;
 
   if (!allowPassword) {
     return getErrorRedirect(
