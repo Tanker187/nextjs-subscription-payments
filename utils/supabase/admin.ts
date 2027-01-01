@@ -17,6 +17,53 @@ const supabaseAdmin = createClient<Database>(
   process.env.SUPABASE_SERVICE_ROLE_KEY || 'placeholder-service-role-key'
 );
 
+const recordOneTimeCheckoutPayment = async (
+  eventId: string,
+  session: Stripe.Checkout.Session
+) => {
+  if (session.mode !== 'payment' || session.payment_status !== 'paid') {
+    return false;
+  }
+
+  const customerId =
+    typeof session.customer === 'string' ? session.customer : session.customer?.id;
+  const userId = session.metadata?.supabaseUUID;
+  const amount = session.amount_total;
+  const currency = session.currency?.toUpperCase();
+
+  if (!customerId || !userId || amount === null || amount === 0 || amount === null || amount < 0 || !currency) {
+    throw new Error('Paid checkout session is missing required payment metadata.');
+  }
+
+  const { data: customer, error: customerError } = await supabaseAdmin
+    .from('customers')
+    .select('id')
+    .eq('id', userId)
+    .eq('stripe_customer_id', customerId)
+    .maybeSingle();
+
+  if (customerError || !customer) {
+    throw new Error('Stripe customer does not match the checkout user.');
+  }
+
+  const { data: credited, error: creditError } = await supabaseAdmin.rpc(
+    'record_stripe_checkout_payment',
+    {
+      p_event_id: eventId,
+      p_session_id: session.id,
+      p_user_id: userId,
+      p_amount: amount,
+      p_currency: currency
+    }
+  );
+
+  if (creditError) {
+    throw new Error(`Wallet credit failed: ${creditError.message}`);
+  }
+
+  return credited === true;
+};
+
 const upsertProductRecord = async (product: Stripe.Product) => {
   const productData: Product = {
     id: product.id,
@@ -288,5 +335,6 @@ export {
   deleteProductRecord,
   deletePriceRecord,
   createOrRetrieveCustomer,
-  manageSubscriptionStatusChange
+  manageSubscriptionStatusChange,
+  recordOneTimeCheckoutPayment
 };
