@@ -20,7 +20,7 @@ export default async function SignUpPage() {
     redirect('/');
   }
 
-  const { allowEmail } = getAuthTypes();
+  const { allowEmail, allowPassword } = getAuthTypes();
 
   return (
     <div className="flex justify-center height-screen-helper">
@@ -31,6 +31,8 @@ export default async function SignUpPage() {
         <Card title="Create your Nodoubtz account">
           <SignUp
             allowEmail={allowEmail}
+            allowPassword={allowPassword}
+            redirectPath="/signup"
             redirectMethod={getRedirectMethod()}
           />
         </Card>
