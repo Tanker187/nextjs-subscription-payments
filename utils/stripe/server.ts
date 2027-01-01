@@ -1,7 +1,7 @@
 'use server';
 
 import Stripe from 'stripe';
-import { stripe } from '@/utils/stripe/config';
+import { stripe, assertStripeTestMode } from '@/utils/stripe/config';
 import { createClient } from '@/utils/supabase/server';
 import { createOrRetrieveCustomer } from '@/utils/supabase/admin';
 import {
@@ -23,6 +23,7 @@ export async function checkoutWithStripe(
   redirectPath: string = '/account'
 ): Promise<CheckoutResponse> {
   try {
+    assertStripeTestMode();
     // Get the user from Supabase auth
     const supabase = await createClient();
     const {
