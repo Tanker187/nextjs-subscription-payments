@@ -165,14 +165,24 @@ export async function signInWithPassword(formData: FormData) {
 
 export async function signUp(formData: FormData) {
   const callbackURL = getURL('/auth/callback');
-
+  const { allowPassword } = getAuthTypes();
+  const submittedPath = String(formData.get('redirectPath') || '/signin/signup');
+  const signupPath = submittedPath === '/signup' ? '/signup' : '/signin/signup';
   const email = String(formData.get('email')).trim();
   const password = String(formData.get('password')).trim();
   let redirectPath: string;
 
+  if (!allowPassword) {
+    return getErrorRedirect(
+      signupPath,
+      'Sign up unavailable.',
+      'Password sign-up is disabled for this app.'
+    );
+  }
+
   if (!isValidEmail(email)) {
-    redirectPath = getErrorRedirect(
-      '/signin/signup',
+    return getErrorRedirect(
+      signupPath,
       'Invalid email address.',
       'Please try again.'
     );
@@ -189,7 +199,7 @@ export async function signUp(formData: FormData) {
 
   if (error) {
     redirectPath = getErrorRedirect(
-      '/signin/signup',
+      signupPath,
       'Sign up failed.',
       error.message
     );
@@ -201,7 +211,7 @@ export async function signUp(formData: FormData) {
     data.user.identities.length == 0
   ) {
     redirectPath = getErrorRedirect(
-      '/signin/signup',
+      signupPath,
       'Sign up failed.',
       'There is already an account associated with this email address. Try resetting your password.'
     );
@@ -213,7 +223,7 @@ export async function signUp(formData: FormData) {
     );
   } else {
     redirectPath = getErrorRedirect(
-      '/signin/signup',
+      signupPath,
       'Hmm... Something went wrong.',
       'You could not be signed up.'
     );

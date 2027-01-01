@@ -101,7 +101,7 @@ export default async function SignIn({
             <UpdatePassword redirectMethod={redirectMethod} />
           )}
           {viewProp === 'signup' && (
-            <SignUp allowEmail={allowEmail} redirectMethod={redirectMethod} />
+            <SignUp allowEmail={allowEmail} allowPassword={allowPassword} redirectMethod={redirectMethod} />
           )}
           {viewProp !== 'update_password' &&
             viewProp !== 'signup' &&
