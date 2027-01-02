@@ -1,0 +1,50 @@
+name: Prisma, TypeScript & Build Preflight
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+jobs:
+  preflight:
+    name: Typecheck, Prisma Generate & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies cleanly
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable
+            pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Generate Prisma Client (if schema exists)
+        run: |
+          if [ -f prisma/schema.prisma ]; then
+            npx prisma generate
+          else
+            echo "No prisma/schema.prisma found; skipping."
+          fi
+
+      - name: Run Strict TypeScript Verification
+        run: npx tsc --noEmit
+
+      - name: Verify Production Build
+        env:
+          NODE_OPTIONS: '--max-old-space-size=8192'
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'postgresql://preflight:preflight@localhost:5432/preflight?sslmode=disable' }}
+        run: npm run build
