@@ -1,0 +1,54 @@
+name: Vercel Production Deploy & Webhook Telemetry
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy-production:
+    name: Build & Deploy to Vercel Production
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel Production Environment Information
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build Project Artifacts
+        env:
+          NODE_OPTIONS: '--max-old-space-size=8192'
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy Prebuilt Artifacts to Vercel
+        id: vercel_deploy
+        run: |
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$DEPLOY_URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $DEPLOY_URL"
+
+      - name: Notify Deployment Health Monitor
+        if: always() && secrets.HEALTH_WEBHOOK_URL != ''
+        run: |
+          EVENT_TYPE="deployment.ready"
+          if [ "${{ job.status }}" != "success" ]; then
+            EVENT_TYPE="deployment.error"
+          fi
+          curl -sS -X POST "${{ secrets.HEALTH_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"type\":\"$EVENT_TYPE\",\"payload\":{\"name\":\"${{ github.event.repository.name }}\",\"target\":\"production\",\"deployment\":{\"url\":\"${{ steps.vercel_deploy.outputs.url }}\",\"meta\":{\"githubCommitRef\":\"${{ github.ref_name }}\",\"githubCommitSha\":\"${{ github.sha }}\",\"githubCommitOrg\":\"${{ github.repository_owner }}\"}}}}"
