@@ -1,0 +1,38 @@
+name: Lockfile Integrity & Secret Hygiene Guard
+
+on:
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '0 6 * * 1'
+
+jobs:
+  security-and-lockfile:
+    name: Audit Lockfile & Secret Patterns
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify Lockfile Consistency
+        run: |
+          if [ -f pnpm-lock.yaml ]; then
+            corepack enable
+            pnpm install --frozen-lockfile
+          elif [ -f package-lock.json ]; then
+            npm ci --dry-run
+          fi
+
+      - name: Scan Source for Hardcoded Credentials
+        run: |
+          if grep -rnE "(ghp_[A-Za-z0-9]{36}|gho_[A-Za-z0-9]{36}|sk_live_[A-Za-z0-9]{24,}|AIzaSy[A-Za-z0-9_-]{33})" src/ app/ 2>/dev/null; then
+            echo "ERROR: Potential hardcoded token detected in client directory!"
+            exit 1
+          fi
+          echo "Secret scan clean."
+
+      - name: Run Production Dependency Audit
+        run: npm audit --omit=dev --audit-level=high || true
